@@ -1,14 +1,6 @@
 module BidirectionalChannels
 
-using wait, take!, put!, isready, isfull, isopen, close, eltype, wait
-
-"""
-BidirectionalChannels.jl — Duplex communication via paired channels.
-
-Provides `BidirectionalChannel{T}` endpoints where `take!` reads from `in` and `put!` writes to `out`.
-Constructing a new endpoint from an existing one swaps directions and shares the same underlying channels.
-"""
-module_doc = nothing  # placeholder to attach module docstring
+import Base: wait, take!, put!, isready, isfull, isopen, close, eltype, wait
 
 export BidirectionalChannel
 
@@ -26,8 +18,8 @@ Create endpoints with `BidirectionalChannel{T}(sz::Integer=0, channelT=Channel)`
 create the opposite endpoint with `BidirectionalChannel(existing)`.
 """
 struct BidirectionalChannel{T, C <: AbstractChannel{T}}
-    in::C{T}
-    out::C{T}
+    in::C
+    out::C
 end
 
 """
@@ -45,6 +37,7 @@ end
 
 """
     BidirectionalChannel{T}(bi::BidirectionalChannel{T})
+    BidirectionalChannel(bi::BidirectionalChannel{T})
 
 Create the opposite endpoint for `bi` by swapping inbound/outbound channels.
 Both endpoints share the same underlying channels.
@@ -54,13 +47,6 @@ function BidirectionalChannel{T}(biChannel::BidirectionalChannel{T}) where {T}
     out = inChannel(biChannel)
     return BidirectionalChannel(in, out)
 end
-
-"""
-    BidirectionalChannel(bi::BidirectionalChannel{T})
-
-Convenience constructor that infers `T` and returns the opposite endpoint for `bi`.
-Equivalent to `BidirectionalChannel{T}(bi)`.
-"""
 BidirectionalChannel(biChannel::BidirectionalChannel{T}) where {T} = BidirectionalChannel{T}(biChannel)
 
 inChannel(biChannel::BidirectionalChannel) = biChannel.in

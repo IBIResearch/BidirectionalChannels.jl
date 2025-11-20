@@ -28,7 +28,7 @@ B = BidirectionalChannel(A)
 
 # Two tasks exchanging messages
 tA = @async begin
-    put!(A, 1)                # A -> B
+    put!(A, 3)                # A -> B
     val_from_B = take!(A)     # A <- B
     @info "A received" val_from_B
 end
@@ -36,15 +36,14 @@ end
 tB = @async begin
     val_from_A = take!(B)     # B <- A
     @info "B received" val_from_A
-    put!(B, 42)               # B -> A
+    put!(B, 3*14)               # B -> A
 end
 
-# Wait until A's inbound channel has data or closes
-wait(A)
+wait(tA)
 
 # Close both directions
 close(A)
-close(B)
+isopen(B) # false
 ```
 
 You can choose a different channel implementation (must subtype `AbstractChannel{T}`) and set buffer size:
