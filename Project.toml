@@ -1,9 +1,13 @@
 name = "BidirectionalChannels"
 uuid = "bc357c6c-fc36-49b0-8fab-f2db080a9d49"
-authors = ["nHackel <nHackel@users.noreply.github.com> and contributors"]
 version = "0.1.0"
+authors = ["nHackel <nHackel@users.noreply.github.com> and contributors"]
+
+[deps]
+Distributed = "8ba89e20-285c-5b6f-9357-94700520ee1b"
 
 [compat]
+Distributed = "1"
 julia = "1.6"
 
 [extras]

@@ -52,6 +52,62 @@ A = BidirectionalChannel{String}(32, Channel)
 B = BidirectionalChannel(A)
 ```
 
+It's also possible to use `RemoteChannel` from `Distributed`:
+
+```julia
+using Distributed
+addprocs(1)  # ensure worker 2 exists
+
+@everywhere using BidirectionalChannels
+
+# Build an endpoint where:
+
+# - inbound channel lives on worker 1 (main)
+
+# - outbound channel lives on worker 2
+
+A = BidirectionalChannel() do
+    in  = RemoteChannel(() -> Channel{Vector{Int}}(2), 1)  # A.in on pid 1
+    out = RemoteChannel(() -> Channel{Vector{Int}}(2), 2)  # A.out on pid 2
+    (in, out)
+end
+
+# Opposite endpoint (B.in on pid 2, B.out on pid 1)
+
+B = BidirectionalChannel(A)
+
+# On worker 2: receive an array, mutate it in place, send it back
+
+tB = @spawnat 2 begin
+    @info "Worker $(myid()) waiting for array"
+    arr = take!(B)                 # receives from B.in (pid 2)
+    @info "Worker $(myid()) received" arr
+
+    # In-place mutations
+    push!(arr, 99)
+    arr .*= 10
+    arr[1] = -arr[1]
+
+    @info "Worker $(myid()) sending mutated" arr
+    put!(B, arr)                   # sends via B.out (pid 1)
+    nothing
+end
+
+# Main process: send an array, then receive the mutated copy
+
+orig = [1, 2, 3]
+@info "Main (pid=$(myid())) sending orig" orig
+put!(A, orig)                      # A.out (pid 2)
+
+@info "Main (pid=$(myid())) still has orig (unchanged locally)" orig
+mutated = take!(A)                 # A.in (pid 1)
+@info "Main (pid=$(myid())) received mutated" mutated
+@info "orig is unchanged" orig
+
+fetch(tB) 
+close(A)
+```
+
 ### Interface
 
 - `take!(bi)` reads from the inbound side.

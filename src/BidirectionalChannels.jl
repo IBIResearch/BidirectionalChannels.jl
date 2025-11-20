@@ -1,6 +1,7 @@
 module BidirectionalChannels
 
 import Base: wait, take!, put!, isready, isfull, isopen, close, eltype, wait
+using Distributed
 
 export BidirectionalChannel
 
@@ -17,7 +18,7 @@ Fields:
 Create endpoints with `BidirectionalChannel{T}(sz::Integer=0, channelT=Channel)` or
 create the opposite endpoint with `BidirectionalChannel(existing)`.
 """
-struct BidirectionalChannel{T, C <: AbstractChannel{T}}
+struct BidirectionalChannel{T, C <: Union{<:AbstractChannel{T}, RemoteChannel{<:AbstractChannel{T}}}}
     in::C
     out::C
 end
@@ -33,6 +34,11 @@ function BidirectionalChannel{T}(sz::Integer = 0, channelT =  Channel) where {T}
     in = channelT{T}(sz)
     out = channelT{T}(sz)
     return BidirectionalChannel(in, out)
+end
+
+function BidirectionalChannel(f::Function)
+  (in, out) = f()
+  return BidirectionalChannel(in, out)
 end
 
 """
